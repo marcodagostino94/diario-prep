@@ -1,4 +1,4 @@
-import {normalizeRoutine,VACCINES,normalizePastDiseases} from './health.js?v=1.16.5';
+import {normalizeRoutine,VACCINES,normalizePastDiseases} from './health.js?v=1.16.6';
 export const SCREENING_GROUPS=[
  ['Esami del sangue',[['hiv','HIV'],['syphilis','Sifilide'],['hcv','Epatite C'],['hbv','Epatite B']]],
  ...[['gonorrhea','Gonorrea'],['chlamydia','Clamidia'],['mycoplasma','Mycoplasma genitalium'],['lgv','LGV']].map(([key,label])=>[label,[['throat','Gola'],['anal','Anale'],['genital','Genitale']].map(([site,name])=>[key+'-'+site,name])]),
@@ -101,7 +101,7 @@ export function reminderPlan(a,settings,now=Date.now()){
  // Optional continuation is a single reminder after a real dose, never a rolling plan.
  if(!a.next){if(settings.early&&a.continuationAt-2*HOUR>now)out.push({key:'early-'+a.continuationAt,at:a.continuationAt-2*HOUR});if(a.continuationAt)for(let i=0;i<=(settings.repeat?4:0);i++){const at=a.continuationAt+i*15*60000;if(at>now)out.push({key:'continue-'+a.last.id+'-'+a.continuationAt+(i?'-'+i:''),at});}return out;}
  const base=a.next;
- if(base+HOUR<now)out.push({key:'overdue-'+base,at:now+60000});
+ // Never invent an immediate reminder when reopening an overdue diary.
  if(settings.early&&base-2*HOUR>now)out.push({key:'early-'+base,at:base-2*HOUR});
  // Finite reminders; never infer that a dose was taken from silence.
  for(let i=0;i<=(settings.repeat?4:0);i++){const at=base+i*15*60000;if(at>now)out.push({key:'due-'+base+'-'+i,at});}

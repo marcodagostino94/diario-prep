@@ -1,5 +1,5 @@
-const CACHE='diario-prep-1.16.5';
-const ASSETS=['./history-ui.js?v=1.16.5','./status.js?v=1.16.5','./assets/status/green.png','./assets/status/blue.png','./','./index.html','./style.css?v=1.16.5','./app.js?v=1.16.5','./engine.js?v=1.16.5','./health.js?v=1.16.5','./dashboard.js?v=1.16.5','./dashboard.css?v=1.16.5','./assets/dashboard/rapporto.png','./assets/dashboard/prep.png','./assets/dashboard/analysis.png','./assets/dashboard/visit.png','./assets/dashboard/screening.png','./assets/dashboard/bottle.png','./icon.svg','./icon-192.png','./manifest.webmanifest'];
+const CACHE='diario-prep-1.16.6';
+const ASSETS=['./history-ui.js?v=1.16.6','./status.js?v=1.16.6','./assets/status/green.png','./assets/status/blue.png','./','./index.html','./style.css?v=1.16.6','./app.js?v=1.16.6','./engine.js?v=1.16.6','./health.js?v=1.16.6','./dashboard.js?v=1.16.6','./dashboard.css?v=1.16.6','./assets/dashboard/rapporto.png','./assets/dashboard/prep.png','./assets/dashboard/analysis.png','./assets/dashboard/visit.png','./assets/dashboard/screening.png','./assets/dashboard/bottle.png','./icon.svg','./icon-192.png','./manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(async c=>{await c.addAll(ASSETS);await self.skipWaiting();}));});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('diario-prep-')&&k!==CACHE).map(k=>caches.delete(k)));
@@ -21,6 +21,11 @@ async function localDiscreet(fallback){
  if(typeof indexedDB==='undefined')return fallback!==false;
  return new Promise(resolve=>{let db;const r=indexedDB.open('diario-prep-v1');r.onerror=()=>resolve(fallback!==false);r.onsuccess=()=>{db=r.result;if(!db.objectStoreNames.contains('state')){db.close();resolve(fallback!==false);return}const q=db.transaction('state','readonly').objectStore('state').get('diary');q.onsuccess=()=>{resolve(q.result?.settings?.discreet??(fallback!==false));db.close()};q.onerror=()=>{db.close();resolve(fallback!==false)}}});
 }
+// The local plan is authoritative even when server cancellation failed or a push was delayed.
+async function currentNotification(tag,now=Date.now()){
+ if(typeof tag!=='string'||typeof indexedDB==='undefined')return false;
+ return new Promise(resolve=>{const r=indexedDB.open('diario-prep-v1');r.onerror=()=>resolve(false);r.onsuccess=()=>{const db=r.result;try{if(!db.objectStoreNames.contains('state')){db.close();resolve(false);return}const q=db.transaction('state','readonly').objectStore('state').get('notificationPlan');q.onsuccess=()=>{const entry=q.result?.plan?.find(e=>e.key===tag);db.close();resolve(!!entry&&Number.isFinite(entry.at)&&now>=entry.at&&now-entry.at<=15*60000)};q.onerror=()=>{db.close();resolve(false)}}catch{db.close();resolve(false)}}});
+}
 async function rememberActivation(token){
  if(typeof indexedDB==='undefined')return;
  await new Promise(resolve=>{const r=indexedDB.open('diario-prep-v1');r.onerror=()=>resolve();r.onsuccess=()=>{const db=r.result;try{if(!db.objectStoreNames.contains('state')){db.close();resolve();return}const tx=db.transaction('state','readwrite');tx.objectStore('state').put({token},'push');tx.oncomplete=()=>{db.close();resolve()};tx.onerror=()=>{db.close();resolve()};tx.onabort=()=>{db.close();resolve()};}catch{db.close();resolve()}}});
@@ -34,6 +39,7 @@ self.addEventListener('push',event=>{let p={};try{p=event.data.json()}catch{}
   for(const client of await clients.matchAll({type:'window',includeUncontrolled:true}))client.postMessage({type:'push-activation',ok});
   return;
  }
+ if(!await currentNotification(p.tag))return;
  const discreet=await localDiscreet(p.discreet);
  await self.registration.showNotification(discreet?'Il tuo promemoria':(p.title||'Il tuo promemoria'),{body:discreet?'Apri il diario per controllare il promemoria.':(p.body||'Apri il diario per controllare il promemoria.'),...(discreet?{}:{icon:'./icon-192.png'}),tag:p.tag||'diario-promemoria',data:{url:self.registration.scope},requireInteraction:false});
  })());

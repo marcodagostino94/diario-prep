@@ -1,0 +1,17 @@
+Correzione notifiche 1.16.6
+
+Dopo la pubblicazione, apri l’app installata con Internet attivo.
+In Impostazioni controlla che compaia “Promemoria aggiornati”.
+L’apertura aggiorna il piano sul dispositivo e sostituisce la coda sul servizio.
+Non cancellare l’app o i dati: non occorre ricreare il diario.
+
+La modifica elimina gli avvisi di ritardo creati al momento dell’apertura.
+Il dispositivo verifica ogni notifica rispetto al piano salvato e ne blocca
+l’arrivo prima dell’orario previsto, dopo 15 minuti di ritardo, oppure se
+il promemoria non fa più parte del piano. Le registrazioni e il piano locale
+sono salvati insieme, anche senza Internet.
+
+L’eventuale avviso 2 ore prima resta attivo soltanto se selezionato nelle
+Impostazioni. Dosi previste alle 13:12: eventuale anticipo alle 11:12,
+avviso principale alle 13:12 e, se abilitate, quattro ripetizioni ogni 15 minuti.
+Non sono state modificate grafica o regole del ciclo.

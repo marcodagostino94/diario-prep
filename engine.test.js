@@ -66,3 +66,18 @@ test('backdated no-sex gap is persisted as an anomaly and clears only after sour
  assert.equal(corrected.events.some(e=>e.type==='anomaly'),false);
  assert.equal(analyze(corrected,t+49*HOUR).kind,'active');
 });
+
+
+test('November interruption has no dose reminders and a November 30 restart stays anchored to 13:12',()=>{
+ const first=Date.parse('2026-11-25T13:12:00+01:00'),restart=Date.parse('2026-11-30T13:12:00+01:00');
+ const old={id:'old',type:'dose',at:first,count:2,start:true};
+ const stopped={events:[old]};
+ const yesterday=Date.parse('2026-11-30T10:40:00+01:00');
+ assert.deepEqual(reminderPlan(analyze(stopped,yesterday),{repeat:true},yesterday),[]);
+ const fresh={events:[old,{...old,id:'new',at:restart},{id:'sex-new',type:'sex',at:restart+3*HOUR}]};
+ const now=Date.parse('2026-12-01T10:40:00+01:00');
+ const plan=reminderPlan(analyze(fresh,now),{repeat:true,early:false},now);
+ assert.equal(plan[0].at,Date.parse('2026-12-01T13:12:00+01:00'));
+ assert.equal(plan.length,5);assert.ok(plan.every(p=>p.at>=restart+DAY));
+ assert.ok(!reminderPlan({next:first,issues:[]},{},now).some(p=>p.key.startsWith('overdue-')));
+});
