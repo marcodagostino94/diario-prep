@@ -1,5 +1,5 @@
-const CACHE='diario-prep-1.16.6';
-const ASSETS=['./history-ui.js?v=1.16.6','./status.js?v=1.16.6','./assets/status/green.png','./assets/status/blue.png','./','./index.html','./style.css?v=1.16.6','./app.js?v=1.16.6','./engine.js?v=1.16.6','./health.js?v=1.16.6','./dashboard.js?v=1.16.6','./dashboard.css?v=1.16.6','./assets/dashboard/rapporto.png','./assets/dashboard/prep.png','./assets/dashboard/analysis.png','./assets/dashboard/visit.png','./assets/dashboard/screening.png','./assets/dashboard/bottle.png','./icon.svg','./icon-192.png','./manifest.webmanifest'];
+const CACHE='diario-prep-1.16.7';
+const ASSETS=['./history-ui.js?v=1.16.7','./status.js?v=1.16.7','./assets/status/green.png','./assets/status/blue.png','./','./index.html','./style.css?v=1.16.7','./app.js?v=1.16.7','./engine.js?v=1.16.7','./health.js?v=1.16.7','./dashboard.js?v=1.16.7','./dashboard.css?v=1.16.7','./assets/dashboard/rapporto.png','./assets/dashboard/prep.png','./assets/dashboard/analysis.png','./assets/dashboard/visit.png','./assets/dashboard/screening.png','./assets/dashboard/bottle.png','./icon.svg','./icon-192.png','./manifest.webmanifest'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(async c=>{await c.addAll(ASSETS);await self.skipWaiting();}));});
 self.addEventListener('activate',event=>event.waitUntil((async()=>{
  const keys=await caches.keys();await Promise.all(keys.filter(k=>k.startsWith('diario-prep-')&&k!==CACHE).map(k=>caches.delete(k)));

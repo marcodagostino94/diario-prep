@@ -46,7 +46,7 @@ test('no-sex optional continuation turns yellow for the existing one-hour window
 });
 
 test('a single tablet after a no-sex interruption never restores green, including the reported 18/20 example',()=>{
- for(const h of [25,25.01,48,168]){
+ for(const h of [27,48,168]){
   const events=[dose(0,true),dose(h)];
   assert.equal(state(events,h).state,'review');
   assert.equal(state([...events,sex(h+0.5)],h+0.5).state,'review');

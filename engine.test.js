@@ -24,7 +24,7 @@ import {captureIssues,themeAt} from './engine.js';
 const scheme=(h,mode)=>({id:'scheme-'+h,type:'scheme',at:t+h*HOUR,mode});
 test('daily regimen continues after two post-sex doses',()=>{const a=run([scheme(0,'daily'),dose(0,true),sex(3),dose(24),dose(48)],49);assert.equal(a.mode,'daily');assert.equal(a.kind,'active');assert.equal(a.next,t+72*HOUR);assert.equal(futureDoses(a).length,7)});
 test('daily reminders do not need sex and sex never changes dose calendar',()=>{const base=[scheme(0,'daily'),dose(0,true)];const a=run(base,3),b=run([...base,sex(1)],3);assert.equal(a.kind,b.kind);assert.equal(a.next,b.next);assert.ok(reminderPlan(a,{repeat:true},t+3*HOUR).some(p=>p.key.startsWith('due-')))});
-test('missed daily dose is review with no stale next-dose prompt',()=>{const a=run([scheme(0,'daily'),dose(0,true)],27);assert.equal(a.kind,'review');assert.equal(a.next,null);assert.deepEqual(reminderPlan(a,{},t+27*HOUR),[])});
+test('missed daily dose is review with no stale next-dose prompt',()=>{const a=run([scheme(0,'daily'),dose(0,true)],36);assert.equal(a.kind,'review');assert.equal(a.next,null);assert.deepEqual(reminderPlan(a,{},t+27*HOUR),[])});
 test('scheme change affects only future forecasts',()=>{const events=[dose(0,true),scheme(3,'daily')];assert.equal(run(events,2).mode,'demand');assert.equal(run(events,4).mode,'daily');assert.equal(run(events,4).next,t+24*HOUR)});
 test('anomalies survive restart and cannot be erased by scheme change',()=>{const base={events:[dose(0,true),sex(3)]};const captured=captureIssues(base,t+28*HOUR);assert.equal(captured.events.filter(e=>e.type==='anomaly').length,1);assert.equal(captureIssues(captured,t+29*HOUR).events.length,captured.events.length);const switched={events:[...captured.events,scheme(29,'daily')]};assert.equal(analyze(switched,t+30*HOUR).kind,'review');const restarted={events:[...captured.events,dose(48,true)]};assert.ok(historyTimeline(restarted,t+49*HOUR).some(e=>e.type==='anomaly'));assert.equal(analyze(restarted,t+49*HOUR).kind,'waiting')});
 test('backup v2 preserves private notes, results, future appointments and schema history',()=>{const now=Date.now();const events=[{id:'s',type:'sex',at:now-1000,notes:'privato <test>'},{id:'h',type:'health',category:'analysis',title:'Controllo',at:now+DAY,results:'Creatinina: 0.9 mg/dL',notes:'note'},{id:'r',type:'scheme',at:now-1000,mode:'daily'}];const result=validateBackup({format:'diario-prep',version:2,events,settings:{theme:'light'}});assert.deepEqual(result.events,events);assert.equal(result.settings.theme,'light')});
@@ -61,7 +61,7 @@ test('backdated no-sex gap is persisted as an anomaly and clears only after sour
  const start=dose(0,true),late=dose(48),encounter=sex(48.5);
  const flagged=captureIssues({events:[start,late,encounter]},t+49*HOUR);
  assert.equal(analyze(flagged,t+49*HOUR).kind,'review');
- assert.ok(flagged.events.some(e=>e.type==='anomaly'&&e.message.includes('25 ore')));
+ assert.ok(flagged.events.some(e=>e.type==='anomaly'&&e.message.includes('discontinuità')));
  const corrected=captureIssues({...flagged,events:[...flagged.events,dose(24)]},t+49*HOUR);
  assert.equal(corrected.events.some(e=>e.type==='anomaly'),false);
  assert.equal(analyze(corrected,t+49*HOUR).kind,'active');

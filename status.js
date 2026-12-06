@@ -1,7 +1,7 @@
-import {CONTINUATION_LIMIT} from './engine.js?v=1.16.6';
+import {CONTINUATION_LIMIT} from './engine.js?v=1.16.7';
 // Expiry is an app precaution; required missing doses remain review cases.
 export function homeState(a, now=Date.now()) {
- const inactive=!a.start || (a.mode!=='daily'&&!a.issues.length&&(!a.lastSex||a.remaining===0)&&now>=a.last.at+CONTINUATION_LIMIT);
+ const inactive=!a.start || (a.mode!=='daily'&&!a.issues.length&&(!a.lastSex||a.remaining===0)&&now>=(a.continuationDeadline??a.last.at+CONTINUATION_LIMIT));
  const review=a.issues.length>0;
  const reminderAt=review?a.scheduledNext:inactive?null:a.next||a.continuationAt;
  const optional=!review&&!a.next&&!!reminderAt;

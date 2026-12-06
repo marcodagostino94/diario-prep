@@ -1,0 +1,31 @@
+Ritardi e riepilogo – 1.16.7
+
+Dopo la pubblicazione, aprire l’app con Internet attivo per caricare la nuova
+versione e ricalcolare i vecchi avvisi. Non occorre cancellare il diario.
+
+Il riepilogo ricalcola i problemi dai dati reali: non eredita automaticamente
+il rosso dalle vecchie anomalie salvate. Correggere una registrazione errata
+rimuove la relativa segnalazione attuale; i ritardi restano visibili nello
+Storico come avvisi informativi, anche nei cicli conclusi.
+
+Il software distingue la modalità quotidiana e le sequenze continuative
+registrate, anche quando il menu resta “On demand”. Il riconoscimento automatico
+è prudenziale: il giorno corrente deve essere almeno il settimo della sequenza,
+con sei giorni precedenti consecutivi registrati, quantità corrette e nessuna
+giornata mancante. Per questi casi, recuperi inferiori a 12 ore dall’orario
+previsto non sono trattati come interruzioni. Il normale orario rimane quello
+del piano; non sono proposte compresse aggiuntive per compensare.
+
+Non si applicano automaticamente 12 ore a brevi avvii on demand o a giornate
+saltate. Restano i controlli su dosi mancanti, quantità errate, doppie registrazioni
+e rapporti precedenti alle due ore iniziali. Le indicazioni personalizzate sulle
+riprese o su una possibile esposizione richiedono il centro PrEP.
+
+Riferimenti consultati:
+https://www.medicines.org.uk/emc/product/11915/pil
+https://www.sh24.org.uk/prep/how-to-take-prep
+https://www2.hse.ie/conditions/hiv/how-to-take-prep/
+
+La distinzione tra avvisi informativi e problemi attuali è una correzione del
+diario; i test software non costituiscono una validazione clinica del prodotto.
+Grafica e comportamento delle notifiche 1.16.6 sono conservati.

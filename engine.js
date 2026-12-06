@@ -1,4 +1,4 @@
-import {normalizeRoutine,VACCINES,normalizePastDiseases} from './health.js?v=1.16.6';
+import {normalizeRoutine,VACCINES,normalizePastDiseases} from './health.js?v=1.16.7';
 export const SCREENING_GROUPS=[
  ['Esami del sangue',[['hiv','HIV'],['syphilis','Sifilide'],['hcv','Epatite C'],['hbv','Epatite B']]],
  ...[['gonorrhea','Gonorrea'],['chlamydia','Clamidia'],['mycoplasma','Mycoplasma genitalium'],['lgv','LGV']].map(([key,label])=>[label,[['throat','Gola'],['anal','Anale'],['genital','Genitale']].map(([site,name])=>[key+'-'+site,name])]),
@@ -10,36 +10,66 @@ export const HOUR=3600000, DAY=24*HOUR;
 // Conservative app policy for the standard 2-1-1 flow, not a biological cutoff.
 export const CONTINUATION_LIMIT=25*HOUR;
 export function analyze(data,now=Date.now()) {
- const doses=data.events.filter(e=>e.type==='dose').sort((a,b)=>a.at-b.at);
+ const doses=data.events.filter(e=>e.type==='dose'&&e.at<=now).sort((a,b)=>a.at-b.at);
  const changes=data.events.filter(e=>e.type==='scheme'&&e.at<=now).sort((a,b)=>a.at-b.at);
  const change=changes.at(-1),mode=change?.mode||'demand';
  const starts=doses.filter(e=>e.start&&e.at<=now);
  const start=starts.at(-1);
  if(!start)return {kind:'idle',mode,remaining:0,next:null,issues:[],doses:[],sex:[]};
- const ds=doses.filter(e=>e.at>=start.at), sex=data.events.filter(e=>e.type==='sex'&&e.at>=start.at).sort((a,b)=>a.at-b.at);
+ const ds=doses.filter(e=>e.at>=start.at), sex=data.events.filter(e=>e.type==='sex'&&e.at>=start.at&&e.at<=now).sort((a,b)=>a.at-b.at);
  const lastSex=sex.at(-1), issues=[];
  const boundary=Math.max(start.at,change?.at||start.at);
  const relevant=d=>d.at>=boundary;
- const slots=new Map();
- for(const d of ds){const slot=Math.round((d.at-start.at)/DAY);if(slots.has(slot)&&relevant(d))issues.push('Più assunzioni nella stessa giornata di schema: verifica le registrazioni.');slots.set(slot,d);if(relevant(d)&&Math.abs(d.at-(start.at+slot*DAY))>2*HOUR)issues.push('Un’assunzione si discosta di oltre 2 ore dall’orario previsto: verifica lo schema con il centro PrEP.');}
- // A standalone tablet cannot silently bridge an interruption in the standard flow.
- // Evaluate actual timestamps even for backdated records and when no sex was logged.
- if(mode==='demand')for(let i=1;i<ds.length;i++)if(relevant(ds[i])&&ds[i].at-ds[i-1].at>=CONTINUATION_LIMIT)issues.push('Assunzione singola dopo un’interruzione di almeno 25 ore: verifica lo schema con il centro PrEP.');
+ const slots=new Map(),notices=[];
+ const slotOf=d=>Math.round((d.at-start.at)/DAY);
+ // Infer sustained daily intake from six preceding, consecutive recorded days
+ // plus the current (seventh) scheduled day, independently of the menu setting.
+ // This is a conservative continuity check, not an instruction to switch regimen.
+ const regularBefore=at=>{
+  const target=Math.round((at-start.at)/DAY);if(target<6)return false;
+  for(let n=target-6;n<target;n++){
+   const records=ds.filter(d=>d.at<at&&slotOf(d)===n);
+   if(records.length!==1)return false;
+   const d=records[0],offset=d.at-(start.at+n*DAY);
+   if((d.start?d.count!==2:d.count!==1)||offset>=12*HOUR||offset< -2*HOUR)return false;
+  }
+  return true;
+ };
+ for(const d of ds){
+  const slot=slotOf(d),offset=d.at-(start.at+slot*DAY);
+  if(slots.has(slot)&&relevant(d))issues.push('Più assunzioni nella stessa giornata di schema: verifica le registrazioni.');
+  slots.set(slot,d);
+  const recoverable=(mode==='daily'||regularBefore(d.at))&&offset>=0&&offset<12*HOUR;
+  if(relevant(d)&&Math.abs(offset)>2*HOUR&&!recoverable)issues.push('Un’assunzione richiede verifica rispetto all’orario previsto e alle dosi precedenti.');
+  if(relevant(d)&&!d.start&&offset>=60000)notices.push({id:'timing-'+d.id,type:'anomaly',informational:true,at:d.at,message:'Assunzione registrata con '+Math.round(offset/60000)+' minuti di ritardo rispetto all’orario previsto.'});
+ }
+ // Detect actual missed days; a recovered daily tablet is not a new loading dose.
+ if(mode==='demand')for(let i=1;i<ds.length;i++){
+  const d=ds[i],previous=ds[i-1],offset=d.at-(start.at+slotOf(d)*DAY);
+  const consecutive=slotOf(d)===slotOf(previous)+1;
+  const recovered=consecutive&&offset>=-2*HOUR&&(offset<=2*HOUR||(regularBefore(d.at)&&offset<12*HOUR));
+  if(relevant(d)&&d.at-previous.at>=CONTINUATION_LIMIT&&!recovered)issues.push('Assunzione dopo una discontinuità nelle dosi: verifica lo schema con il centro PrEP.');
+ }
  const last=ds.at(-1), lastSlot=Math.max(...slots.keys());
  for(let i=Math.max(0,Math.ceil((boundary-start.at)/DAY));i<=lastSlot;i++)if(!slots.has(i)&&(mode==='daily'||sex.some(x=>x.at<start.at+i*DAY&&x.at>=boundary)))issues.push('Risulta una dose giornaliera non registrata.');
- for(const x of sex.filter(x=>mode!=='daily'&&x.at>=boundary)){if(x.at<start.at+2*HOUR)issues.push('Un rapporto è registrato prima delle 2 ore dalla dose iniziale.');if(!ds.some(d=>d.at<=x.at&&x.at-d.at<=DAY))issues.push('Un rapporto richiede verifica rispetto alle dosi precedenti.');}
+ for(const x of sex.filter(x=>mode!=='daily'&&x.at>=boundary)){if(x.at<start.at+2*HOUR)issues.push('Un rapporto è registrato prima delle 2 ore dalla dose iniziale.');if(!ds.some(d=>d.at<=x.at&&x.at-d.at<=DAY)&&!regularBefore(x.at))issues.push('Un rapporto richiede verifica rispetto alle dosi precedenti.');}
  const after=lastSex?[...slots.values()].filter(d=>!d.start&&d.at>lastSex.at).length:0;
  if(ds.some(d=>relevant(d)&&!d.start&&d.count!==1))issues.push('Quantità diversa dalla dose giornaliera prevista: verifica con il centro PrEP.');
  const remaining=mode==='daily'?1:lastSex?Math.max(0,2-after):0;
  const next=start.at+(lastSlot+1)*DAY;
  const completed=mode!=='daily'&&!!lastSex&&remaining===0;
- if((mode==='daily'||lastSex)&&!completed&&(mode==='daily'?now>next+2*HOUR:now>=last.at+CONTINUATION_LIMIT))issues.push('La prossima dose risulta in ritardo o non registrata.');
- for(const e of data.events.filter(e=>e.type==='anomaly'&&e.source?.startsWith(start.id+':')))issues.push(e.message);
+ const established=mode==='daily'||regularBefore(next);
+ const recoveryDeadline=established?next+12*HOUR:last.at+CONTINUATION_LIMIT;
+ if((mode==='daily'||lastSex)&&!completed&&now>=recoveryDeadline)issues.push('La prossima dose risulta in ritardo o non registrata.');
+ // Saved anomalies are historical evidence. Current issues are recomputed from
+ // actual records, so an obsolete 25-hour alert cannot poison the active cycle.
+ if(change&&change.at>start.at)issues.push(...analyze({events:data.events.filter(e=>e.type!=='anomaly'&&e.at<change.at)},change.at-1).issues);
  const unique=[...new Set(issues)];
  const requiredNext=!unique.length&&(mode==='daily'||lastSex&&!completed)?next:null;
- const continuationAt=mode==='demand'&&!unique.length&&!requiredNext&&now<last.at+CONTINUATION_LIMIT?last.at+DAY:null;
+ const continuationDeadline=established?recoveryDeadline:last.at+CONTINUATION_LIMIT;
+ const continuationAt=mode==='demand'&&!unique.length&&!requiredNext&&now<continuationDeadline?last.at+DAY:null;
  const kind=unique.length?'review':completed?'complete':now<start.at+2*HOUR?'waiting':mode!=='daily'&&!lastSex&&now>last.at+DAY?'unreported':'active';
- return {kind,mode,remaining,next:requiredNext,continuationAt,scheduledNext:next,canContinue:mode==='demand'?!unique.length&&now<last.at+CONTINUATION_LIMIT:now<=last.at+DAY,due:!!(requiredNext||continuationAt)&&now>=(requiredNext||continuationAt),start,last,lastSex,doses:ds,sex,issues:unique,coverageAt:start.at+2*HOUR,noSexRecorded:!lastSex};
+ return {kind,mode,remaining,next:requiredNext,continuationAt,scheduledNext:next,notices,established,continuationDeadline,canContinue:!unique.length&&now<(requiredNext?recoveryDeadline:continuationDeadline),due:!!(requiredNext||continuationAt)&&now>=(requiredNext||continuationAt),start,last,lastSex,doses:ds,sex,issues:unique,coverageAt:start.at+2*HOUR,noSexRecorded:!lastSex};
 }
 export function validateBackup(value){
  if(!value||value.format!=='diario-prep'||![1,2].includes(value.version)||!Array.isArray(value.events)||value.events.length>100000)throw Error('File di backup non compatibile.');
@@ -91,6 +121,8 @@ export function historyTimeline(data,now=Date.now()){
   const at=starts[i].at+2*HOUR;
   if(starts[i+1]&&at>=starts[i+1].at)continue;
   events.push({id:'coverage-'+starts[i].id,type:'coverage',at,pending:at>now});
+  const cutoff=Math.min(now,starts[i+1]?starts[i+1].at-1:now);
+  if(cutoff>=starts[i].at)events.push(...(analyze({events:data.events.filter(e=>e.at<=cutoff)},cutoff).notices||[]));
  }
  events.push(...futureDoses(a));
  return events.sort(compareEvents);
