@@ -1,4 +1,4 @@
-import {normalizeRoutine,VACCINES,normalizePastDiseases} from './health.js?v=1.16.7';
+import {normalizeRoutine,VACCINES,normalizePastDiseases} from './health.js?v=1.16.8';
 export const SCREENING_GROUPS=[
  ['Esami del sangue',[['hiv','HIV'],['syphilis','Sifilide'],['hcv','Epatite C'],['hbv','Epatite B']]],
  ...[['gonorrhea','Gonorrea'],['chlamydia','Clamidia'],['mycoplasma','Mycoplasma genitalium'],['lgv','LGV']].map(([key,label])=>[label,[['throat','Gola'],['anal','Anale'],['genital','Genitale']].map(([site,name])=>[key+'-'+site,name])]),
@@ -35,13 +35,16 @@ export function analyze(data,now=Date.now()) {
   }
   return true;
  };
- for(const d of ds){
+ for(const [index,d] of ds.entries()){
   const slot=slotOf(d),offset=d.at-(start.at+slot*DAY);
   if(slots.has(slot)&&relevant(d))issues.push('Più assunzioni nella stessa giornata di schema: verifica le registrazioni.');
   slots.set(slot,d);
   const recoverable=(mode==='daily'||regularBefore(d.at))&&offset>=0&&offset<12*HOUR;
   if(relevant(d)&&Math.abs(offset)>2*HOUR&&!recoverable)issues.push('Un’assunzione richiede verifica rispetto all’orario previsto e alle dosi precedenti.');
-  if(relevant(d)&&!d.start&&offset>=60000)notices.push({id:'timing-'+d.id,type:'anomaly',informational:true,at:d.at,message:'Assunzione registrata con '+Math.round(offset/60000)+' minuti di ritardo rispetto all’orario previsto.'});
+  // History notes describe the interval from the preceding actual dose.
+  // The one-hour display threshold is not a clinical missed-dose allowance.
+  const previous=ds[index-1],historyDelay=previous?d.at-previous.at-DAY:0;
+  if(relevant(d)&&!d.start&&historyDelay>HOUR)notices.push({id:'timing-'+d.id,type:'anomaly',informational:true,at:d.at,message:'Assunzione registrata con '+Math.round(historyDelay/60000)+' minuti di ritardo rispetto alle 24 ore dall’assunzione precedente.'});
  }
  // Detect actual missed days; a recovered daily tablet is not a new loading dose.
  if(mode==='demand')for(let i=1;i<ds.length;i++){

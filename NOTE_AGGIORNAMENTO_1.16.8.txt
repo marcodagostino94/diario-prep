@@ -1,0 +1,15 @@
+Storico – soglia delle note sui ritardi
+
+La nota informativa “Assunzione in ritardo” compare soltanto se trascorrono
+più di 25 ore tra due assunzioni effettive consecutive: cioè oltre un’ora
+rispetto alle 24 ore dall’ultima dose registrata. Non prende più come
+riferimento l’orario della prima compressa di tutto il ciclo.
+
+Scostamenti fino a un’ora e dosi anticipate non producono questa nota.
+Gli orari reali rimangono sempre visibili nelle registrazioni.
+La nota si ricalcola automaticamente anche per lo Storico già esistente.
+
+Questa è soltanto una soglia di visualizzazione per evitare segnalazioni
+ripetitive. Non modifica il significato clinico di una dose saltata, le
+regole di valutazione delle assunzioni della 1.16.7, il conteggio delle dosi
+obbligatorie, gli orari dei promemoria o le notifiche della 1.16.6.

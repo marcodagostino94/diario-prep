@@ -15,10 +15,10 @@ test('seven-day on-demand continuation recovers a two-hour delay and removes obs
  assert.ok(historyTimeline(fixed,late.at).some(e=>e.informational&&e.id==='timing-d6'));
  const tomorrow={events:[...fixed.events,dose(7)]};assert.equal(analyze(tomorrow,at+7*DAY).issues.length,0);
 });
-test('five and ten minutes are history notices, not schema errors',()=>{
- for(const minutes of [5,10]){
+test('small timing variations produce neither history notices nor schema errors',()=>{
+ for(const minutes of [-2,0,5,10,30,60]){
   const d={events:[dose(0),dose(1,minutes/60)]},a=analyze(d,at+DAY+minutes*60000);
-  assert.equal(a.issues.length,0);assert.equal(a.notices.length,1);
+  assert.equal(a.issues.length,0);assert.equal(a.notices.length,0);
  }
 });
 test('regular continuation stays yellow while the dose is due, not automatically red at 25h',()=>{
@@ -42,8 +42,21 @@ test('real initial wait and dose quantity errors remain visible, despite otherwi
 });
 
 test('informational timing history survives a later new cycle without blocking its new countdown',()=>{
- const events=[dose(0),dose(1,10/60),{...dose(4),id:'restart',count:2,start:true}];
+ const events=[dose(0),dose(1,90/60),{...dose(4),id:'restart',count:2,start:true}];
  const d=captureIssues({events},at+4*DAY+HOUR);
  assert.equal(analyze(d,at+4*DAY+HOUR).kind,'waiting');
  assert.ok(historyTimeline(d,at+4*DAY+HOUR).some(e=>e.id==='timing-d1'));
+});
+
+test('history warning uses the preceding actual dose, so a shifted routine is not flagged every day',()=>{
+ const events=[dose(0),dose(1,1.5),dose(2,1.5-2/60),dose(3,1.5-2/60)];
+ const a=analyze({events},events.at(-1).at);
+ assert.equal(a.notices.length,1);assert.equal(a.notices[0].id,'timing-d1');
+ assert.ok(a.notices[0].message.includes('90 minuti'));
+ assert.equal(a.issues.length,0);
+});
+test('only the single delayed event is noted during a sustained routine, even after a later restart',()=>{
+ const late=dose(6,2+13/60),next=dose(7,2+11/60),events=[...dailyRun,late,next];
+ const a=analyze({events},next.at);assert.equal(a.notices.length,1);assert.equal(a.notices[0].id,'timing-d6');
+ assert.equal(a.issues.length,0);
 });
