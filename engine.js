@@ -1,4 +1,4 @@
-import {normalizeRoutine,VACCINES,normalizePastDiseases} from './health.js?v=1.16.8';
+import {normalizeRoutine,VACCINES,normalizePastDiseases} from './health.js?v=1.16.9';
 export const SCREENING_GROUPS=[
  ['Esami del sangue',[['hiv','HIV'],['syphilis','Sifilide'],['hcv','Epatite C'],['hbv','Epatite B']]],
  ...[['gonorrhea','Gonorrea'],['chlamydia','Clamidia'],['mycoplasma','Mycoplasma genitalium'],['lgv','LGV']].map(([key,label])=>[label,[['throat','Gola'],['anal','Anale'],['genital','Genitale']].map(([site,name])=>[key+'-'+site,name])]),
@@ -59,10 +59,12 @@ export function analyze(data,now=Date.now()) {
  const after=lastSex?[...slots.values()].filter(d=>!d.start&&d.at>lastSex.at).length:0;
  if(ds.some(d=>relevant(d)&&!d.start&&d.count!==1))issues.push('Quantità diversa dalla dose giornaliera prevista: verifica con il centro PrEP.');
  const remaining=mode==='daily'?1:lastSex?Math.max(0,2-after):0;
- const next=start.at+(lastSlot+1)*DAY;
+ // On-demand reminders follow the last real tablet, including edited/backdated records.
+ const anchoredNext=start.at+(lastSlot+1)*DAY;
+ const next=mode==='demand'?last.at+DAY:anchoredNext;
  const completed=mode!=='daily'&&!!lastSex&&remaining===0;
- const established=mode==='daily'||regularBefore(next);
- const recoveryDeadline=established?next+12*HOUR:last.at+CONTINUATION_LIMIT;
+ const established=mode==='daily'||regularBefore(anchoredNext);
+ const recoveryDeadline=established?anchoredNext+12*HOUR:last.at+CONTINUATION_LIMIT;
  if((mode==='daily'||lastSex)&&!completed&&now>=recoveryDeadline)issues.push('La prossima dose risulta in ritardo o non registrata.');
  // Saved anomalies are historical evidence. Current issues are recomputed from
  // actual records, so an obsolete 25-hour alert cannot poison the active cycle.

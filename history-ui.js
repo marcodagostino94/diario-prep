@@ -1,4 +1,4 @@
-import {dashboardIcon} from './dashboard.js?v=1.16.8';
+import {dashboardIcon} from './dashboard.js?v=1.16.9';
 export function coveragePresentation(at,now=Date.now()){
  const pending=now<at,minutes=Math.max(1,Math.ceil((at-now)/60000));
  const clock=new Date(at).toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});

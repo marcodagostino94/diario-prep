@@ -1,0 +1,14 @@
+Orario notifiche On demand – 1.16.9
+
+Il prossimo promemoria delle dosi On demand è calcolato dall’ultima
+assunzione effettiva + 24 ore. Riepilogo, eventi pianificati nello Storico,
+anticipo e quattro ripetizioni usano lo stesso riferimento.
+La modifica riguarda anche le dosi necessarie dopo un rapporto, che prima
+restavano ancorate all’orario della dose iniziale del ciclo.
+La modalità esplicitamente Quotidiana mantiene il consueto orario del piano.
+I controlli sulle quantità, sui ritardi e sulle assunzioni restano separati.
+
+Dopo la pubblicazione, aprire l’app installata con Internet attivo e verificare
+in Impostazioni “Promemoria aggiornati”. Questa apertura ricalcola il piano
+locale e sostituisce le notifiche ancora in coda sul servizio. Non occorre
+cancellare il diario o reinstallare l’app.
